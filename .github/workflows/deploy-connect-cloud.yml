@@ -1,0 +1,106 @@
+name: Deploy to Posit Connect Cloud
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: posit-connect-cloud-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "4.5.2"
+
+      - name: Install app and deployment dependencies
+        run: |
+          Rscript -e 'install.packages("pak", repos = "https://cloud.r-project.org")'
+          Rscript -e 'pak::pkg_install(c(
+            "data.table",
+            "stringr",
+            "bioc::Biostrings",
+            "bioc::pwalign",
+            "bioc::DECIPHER",
+            "jsonlite",
+            "shiny",
+            "shinydashboard",
+            "shinyWidgets",
+            "shinycssloaders",
+            "DT",
+            "rstudio/rsconnect"
+          ))'
+
+      - name: Authenticate with Posit Connect Cloud
+        env:
+          RSCONNECT_CLIENT_ID: ${{ secrets.RSCONNECT_CLIENT_ID }}
+          RSCONNECT_CLIENT_SECRET: ${{ secrets.RSCONNECT_CLIENT_SECRET }}
+          RSCONNECT_USERNAME: ${{ vars.RSCONNECT_USERNAME }}
+        run: |
+          Rscript -e '
+            required <- c("RSCONNECT_CLIENT_ID", "RSCONNECT_CLIENT_SECRET", "RSCONNECT_USERNAME")
+            missing <- required[!nzchar(Sys.getenv(required))]
+            if (length(missing) > 0) {
+              stop("Missing required GitHub secret/variable: ", paste(missing, collapse = ", "))
+            }
+            rsconnect::connectCloudClientCredentials(
+              clientId = Sys.getenv("RSCONNECT_CLIENT_ID"),
+              clientSecret = Sys.getenv("RSCONNECT_CLIENT_SECRET"),
+              accountName = Sys.getenv("RSCONNECT_USERNAME"),
+              name = NULL
+            )
+          '
+
+      - name: Add existing deployment metadata
+        if: ${{ vars.CONNECT_APP_ID != '' }}
+        env:
+          APP_NAME: ${{ vars.APP_NAME_MAIN || 'rsv-trafficlight' }}
+          APP_TITLE: ${{ vars.APP_TITLE_MAIN || 'RSV Trafficlight' }}
+          CONNECT_APP_ID: ${{ vars.CONNECT_APP_ID }}
+          RSCONNECT_USERNAME: ${{ vars.RSCONNECT_USERNAME }}
+        run: |
+          mkdir -p "rsconnect/connect.posit.cloud/${RSCONNECT_USERNAME}"
+          cat > "rsconnect/connect.posit.cloud/${RSCONNECT_USERNAME}/${APP_NAME}.dcf" <<EOF
+          name: ${APP_NAME}
+          title: ${APP_TITLE}
+          username: ${RSCONNECT_USERNAME}
+          account: ${RSCONNECT_USERNAME}
+          server: connect.posit.cloud
+          hostUrl: https://api.connect.posit.cloud/v1
+          appId: ${CONNECT_APP_ID}
+          EOF
+
+      - name: Deploy to Posit Connect Cloud
+        env:
+          APP_NAME: ${{ vars.APP_NAME_MAIN || 'rsv-trafficlight' }}
+          APP_TITLE: ${{ vars.APP_TITLE_MAIN || 'RSV Trafficlight' }}
+          CONNECT_APP_ID: ${{ vars.CONNECT_APP_ID }}
+          RSCONNECT_USERNAME: ${{ vars.RSCONNECT_USERNAME }}
+        run: |
+          Rscript -e '
+            app_id <- Sys.getenv("CONNECT_APP_ID")
+            args <- list(
+              appDir = ".",
+              appName = Sys.getenv("APP_NAME"),
+              appTitle = Sys.getenv("APP_TITLE"),
+              account = Sys.getenv("RSCONNECT_USERNAME"),
+              forceUpdate = TRUE,
+              logLevel = "verbose"
+            )
+            if (nzchar(app_id)) {
+              args$appId <- app_id
+            }
+            do.call(rsconnect::deployApp, args)
+          '
