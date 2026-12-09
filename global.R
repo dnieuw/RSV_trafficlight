@@ -7,13 +7,11 @@ library(jsonlite)
 library(emoji)
 
 library(shiny)
-library(shinydashboard)
-#library(bslib)
+library(bslibdash)
+
 library(shinyWidgets)
 library(shinycssloaders)
 library(DT)
-#Source data
-#source("R/placeholder.R")
 
 rsv_nirsevimab_resistance_table_path <- "resistance_study_data.json"
 

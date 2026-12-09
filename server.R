@@ -1,4 +1,5 @@
 function(input, output, session) {
+
   shared_upload <- reactiveVal(NULL)
   shared_sequences <- reactiveVal(NULL)
   shared_traffic_evidence <- reactive(NULL)

@@ -25,7 +25,6 @@ sequence_quality_UI <- function(id) {
         ),
         br(),
         uiOutput(ns("run_analysis_button")),
-        br(),
         # Put download button and translate switch side by side:
         downloadButton(ns("download_F_button"), "Download F Sequences"), HTML("&nbsp;&nbsp;&nbsp;"),
         shinyWidgets::materialSwitch(ns("translate_switch"), "Translate", status = "primary", inline = T, right = T)
