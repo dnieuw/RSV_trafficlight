@@ -5,7 +5,7 @@ welcome_UI <- function(id) {
     fluidRow(
       box(
         width = 6,
-        title = "🧬 Overview",
+        title = paste(emoji("dna"),"Overview"),
         status = "info",
         solidHeader = TRUE,
         p("This application helps researchers judge RSV mutation impact by:"),
@@ -19,7 +19,7 @@ welcome_UI <- function(id) {
       ),
       box(
         width = 6,
-        title = "📋 Workflow Guide",
+        title = paste(emoji("clipboard"),"Workflow Guide"),
         status = "info",
         solidHeader = TRUE,
         tags$ol(
@@ -33,7 +33,7 @@ welcome_UI <- function(id) {
     fluidRow(
       box(
         width = 12,
-        title = "📤 Upload Sequence Data",
+        title = paste(emoji("outbox_tray"),"Upload Sequence Data"),
         status = "info",
         solidHeader = TRUE,
         textAreaInput(
@@ -52,7 +52,7 @@ welcome_UI <- function(id) {
     fluidRow(
       box(
         width = 12,
-        title = "⚙️ Technical Details & References",
+        title = paste(emoji("gear"),"Technical Details & References"),
         status = "info",
         solidHeader = TRUE,
         collapsible = TRUE,

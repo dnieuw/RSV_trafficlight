@@ -1,9 +1,10 @@
 library(data.table)
 library(stringr)
 library(Biostrings)
-library(pwalign)
 library(DECIPHER)
 library(jsonlite)
+
+library(emoji)
 
 library(shiny)
 library(shinydashboard)

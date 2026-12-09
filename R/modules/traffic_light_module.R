@@ -5,7 +5,7 @@ traffic_light_UI <- function(id) {
     fluidRow(
       box(
         width = 12,
-        title = "🚥 Per-Sequence Result",
+        title = paste(emoji("horizontal_traffic_light"),"Per-Sequence Result"),
         status = "info",
         solidHeader = TRUE,
         shinycssloaders::withSpinner(
@@ -16,7 +16,7 @@ traffic_light_UI <- function(id) {
     fluidRow(
       box(
         width = 12,
-        title = "ℹ️ Selected Sequence Details",
+        title = paste(emoji("information"),"Selected Sequence Details"),
         status = "info",
         solidHeader = TRUE,
         shinycssloaders::withSpinner(
@@ -144,11 +144,11 @@ build_drug_assessment <- function(detected_aa_mutations, nt_mutations, subtype, 
   has_indel <- any(nt_mutations$mutation_type %in% c("insertion", "deletion"))
 
   traffic_label <- if (length(detected_aa_mutations) == 0) {
-    "🟢"
+    emoji("green_circle")
   } else if (length(known_hits) > 0) {
-    "🔴"
+    emoji("red_circle")
   } else {
-    "🟡"
+    emoji("yellow_circle")
   }
 
   interpretation_note <- build_interpretation_note(

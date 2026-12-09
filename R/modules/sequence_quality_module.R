@@ -5,7 +5,7 @@ sequence_quality_UI <- function(id) {
     fluidRow(
       box(
         width = 12,
-        title = "🔎 QC Output",
+        title = paste(emoji("mag_right"),"QC Output"),
         status = "info",
         solidHeader = TRUE,
         tabsetPanel(

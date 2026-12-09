@@ -1,6 +1,6 @@
 dashboardPage(
   dashboardHeader(
-    title = "☣️RSV Trafficlight🚦"
+    title = paste0(emoji("biohazard"),"RSV Trafficlight",emoji("vertical_traffic_light"))
   ),
   dashboardSidebar(
     sidebarMenu(id = "sidebar",
