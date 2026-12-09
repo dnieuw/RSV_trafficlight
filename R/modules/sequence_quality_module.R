@@ -35,11 +35,12 @@ sequence_quality_UI <- function(id) {
 }
 
 # Helper functions
+allowed_nucleotides <- c("A", "C", "G", "T", "M", "R", "W", "S", "Y", "K", "V", "H", "D", "B", "N")
+
 check_valid_stringset <- function(stringset) {
-  allowed <- colnames(nucleotideSubstitutionMatrix())
   for (n in seq_along(stringset)) {
     present <- unique(str_split_1(as.character(stringset[n]),pattern = ''))
-    if (all(present%in%allowed)){
+    if (all(present%in%allowed_nucleotides)){
       next
     }
     return(FALSE)
@@ -51,7 +52,7 @@ check_input <- function(fasta, ref_path, F_gene_path) {
     if (!check_valid_stringset(fasta)){
       showModal(modalDialog(
         title = "Invalid Sequence",
-        paste0("The uploaded sequences contain invalid characters not in ", paste(colnames(nucleotideSubstitutionMatrix()), collapse = ", "), ". Please upload valid DNA sequences."),
+        paste0("The uploaded sequences contain invalid characters not in ", paste(allowed_nucleotides, collapse = ", "), ". Please upload valid DNA sequences."),
         easyClose = TRUE,
         footer = NULL
       ))
@@ -62,7 +63,7 @@ check_input <- function(fasta, ref_path, F_gene_path) {
     if (!check_valid_stringset(ref_seqs)){
       showModal(modalDialog(
         title = "Invalid Reference Sequence",
-        paste0("The reference sequences contain invalid characters not in ", paste(colnames(nucleotideSubstitutionMatrix()), collapse = ", "), "."),
+        paste0("The reference sequences contain invalid characters not in ", paste(allowed_nucleotides, collapse = ", "), "."),
         easyClose = TRUE,
         footer = NULL
       ))
@@ -73,7 +74,7 @@ check_input <- function(fasta, ref_path, F_gene_path) {
     if (!check_valid_stringset(F_gene_seqs)){
       showModal(modalDialog(
         title = "Invalid F Gene Sequence",
-        paste0("The F gene sequences contain invalid characters not in ", paste(colnames(nucleotideSubstitutionMatrix()), collapse = ", "), "."),
+        paste0("The F gene sequences contain invalid characters not in ", paste(allowed_nucleotides, collapse = ", "), "."),
         easyClose = TRUE,
         footer = NULL
       ))
@@ -148,7 +149,6 @@ check_F_gene_alignments <- function(fasta, F_gene_seqs, ref_results) {
   seq_names <- names(fasta)
   total_sequences <- length(fasta)
   
-  mat <- nucleotideSubstitutionMatrix(match = 1, mismatch = -3)
   data(BLOSUM50)
   
   extract_and_cleanup <- function(aln){
