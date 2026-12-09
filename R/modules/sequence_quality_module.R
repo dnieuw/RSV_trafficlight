@@ -8,8 +8,20 @@ sequence_quality_UI <- function(id) {
         title = "🔎 QC Output",
         status = "info",
         solidHeader = TRUE,
-        shinycssloaders::withSpinner(
-          DT::DTOutput(ns("qc_summary"))
+        tabsetPanel(
+          id = ns("qc_tabs"),
+          tabPanel(
+            "Complete Genome",
+            shinycssloaders::withSpinner(
+              DT::DTOutput(ns("qc_summary"))
+            )
+          ),
+          tabPanel(
+            "Fusion Protein",
+            shinycssloaders::withSpinner(
+              DT::DTOutput(ns("qc_summary_F"))
+            )
+          )
         ),
         br(),
         uiOutput(ns("run_analysis_button")),
@@ -101,17 +113,6 @@ check_reference_alignments <- function(fasta, ref_seqs) {
 
         index_search <- SearchIndex(sequence, index, scoreOnly = FALSE)
         aln <- AlignPairs(sequence, ref_seqs, index_search)
-        
-        # # Maybe useful, to force DECIPHER to perform a global alignment
-        # index_search$Position <- mapply(function(x, y, z)
-        #   cbind(matrix(0L, 4), x, matrix(c(y, y, z, z), 4)),
-        #   index_search$Position,
-        #   width(sequence)[index_search$Pattern] + 1L,
-        #   width(ref_seqs)[index_search$Subject] + 1L,
-        #   SIMPLIFY=FALSE)
-        # 
-        # global_aln <- AlignPairs(sequence, ref_seqs, index_search, type = "both")
-        
         aln_summary <- as.data.table(aln)
 
         #Rename columns to less confusing names
@@ -143,12 +144,27 @@ check_reference_alignments <- function(fasta, ref_seqs) {
 }
 
 check_F_gene_alignments <- function(fasta, F_gene_seqs, ref_results) {
-  index_F <- IndexSeqs(F_gene_seqs, K = 6L)
+  F_gene_AA <- translate(F_gene_seqs)
   seq_names <- names(fasta)
   total_sequences <- length(fasta)
   
   mat <- nucleotideSubstitutionMatrix(match = 1, mismatch = -3)
-
+  data(BLOSUM50)
+  
+  extract_and_cleanup <- function(aln){
+    info <- aln[[1]]
+    sequence <- aln[[2]]
+    #Remove insertions from the aligned sequence
+    for (i in seq_along(unlist(info$SubjectGapPosition))) {
+      insert_start <- info$SubjectGapPosition[[1]][i]
+      insert_length <- info$SubjectGapLength[[1]][i]
+      subseq(sequence, start = insert_start, width = insert_length) <- "-"
+    }
+    sequence <- AAStringSet(translate_safe(RemoveGaps(sequence)))
+    names(sequence) <- names(aln[[2]])
+    return(sequence)
+  }
+  
   f_gene_results <- withProgress(
     message = sprintf("Processing sequences (0/%d)", total_sequences),
     detail = "Preparing F gene alignments",
@@ -166,32 +182,56 @@ check_F_gene_alignments <- function(fasta, F_gene_seqs, ref_results) {
         
         best_hit <- ref_results[[i]]$best_reference
         best_F <- F_gene_seqs[best_hit]
-        aln <- pairwiseAlignment(sequence, best_F, type = "overlap",
-                                  substitutionMatrix = mat, gapOpening = 16, gapExtension = 1.2)
-        aln_trans <- AAStringSet(list(translate_safe(alignedPattern(aln)),translate_safe(alignedSubject(aln))))
-        
+        best_F_AA <- F_gene_AA[best_hit]
+       
+        #First preform a local alignment to extract the F sequence. Low mismatch penalty to avoid chopping off mismatches at the end
         index <- IndexSeqs(best_F, K = 6L)
         index_search <- SearchIndex(sequence, index, scoreOnly = FALSE)
-
-        index_search$Position <- mapply(function(x, y, z)
-          cbind(matrix(0L, 4), x, matrix(c(y, y, z, z), 4)),
-          index_search$Position,
-          width(sequence)[index_search$Pattern] + 1L,
-          width(best_F)[index_search$Subject] + 1L,
-          SIMPLIFY=FALSE)
-
-        global_aln <- AlignPairs(sequence, best_F, index_search, type = "both")
-        aln_trans <- AAStringSet(list(translate_safe(global_aln$PatternAligned),translate_safe(global_aln$SubjectAligned)))
+        aln <- AlignPairs(sequence, best_F, index_search, type="both", misMatch = 0)
         
-        # if (names(sequence) == "HRSV-A11 F unstable, last 25 aa removed  (1653 bp)"){
-        #   browser()
-        # }
+        #Get the translated aligned part of the query sequence
+        sequence <- extract_and_cleanup(aln)
+
+        #Use this trick from DECIPHER documentation to perform a global alignment of the extracted F sequence
+        index <- IndexSeqs(best_F_AA, K = 6L)
+        index_search <- SearchIndex(sequence, index, scoreOnly = FALSE)
+      
+        if (nrow(index_search) > 0) {
+          index_search$Position <- mapply(function(x, y, z)
+            cbind(matrix(0L, 4), x, matrix(c(y, y, z, z), 4)),
+            index_search$Position,
+            width(sequence)[index_search$Pattern] + 1L,
+            width(best_F_AA)[index_search$Subject] + 1L,
+            SIMPLIFY=FALSE)
+          global_aln <- AlignPairs(sequence, best_F_AA, index_search, type = "both", substitutionMatrix = BLOSUM50)
+        } else {
+          #Run without global alignment without end gap penalties
+          global_aln <- AlignPairs(sequence, best_F_AA, type = "both", substitutionMatrix = BLOSUM50)
+        }
         
-        freq_table <- letterFrequency(alignedSubject(aln), DNA_ALPHABET)
-        identity <- (nmatch(aln) / nchar(aln))
-        hit_info_F_row <- data.table(freq_table)
-        hit_info_F_row[, SubjectID := subject_name]
-        hit_info_F_row[, identity := identity]
+        aln_trans <- c(global_aln[[2]],global_aln[[3]])
+        
+        aln_summary <- as.data.table(global_aln[[1]])
+        
+        #Rename columns to less confusing names
+        setnames(aln_summary, old = c("Pattern", "PatternStart","PatternEnd",
+                                      "PatternGapPosition","PatternGapLength",
+                                      "Subject", "SubjectStart", "SubjectEnd",
+                                      "SubjectGapPosition", "SubjectGapLength"),
+                 new = c("SubjectID", "SubjectStart","SubjectEnd",
+                         "SubjectGapPosition","SubjectGapLength",
+                         "ReferenceID", "ReferenceStart", "ReferenceEnd",
+                         "ReferenceGapPosition","ReferenceGapLength"))
+        
+        aln_summary[, SubjectID := subject_name]
+        aln_summary[, ReferenceID := best_hit]
+        aln_summary <- cbind(aln_summary, letterFrequency(global_aln[[2]], AA_ALPHABET))
+        
+        # freq_table <- letterFrequency(global_aln[[1]], AA_ALPHABET)
+        # identity <- (nmatch(aln) / nchar(aln))
+        # hit_info_F_row <- data.table(freq_table)
+        # hit_info_F_row[, SubjectID := subject_name]
+        # hit_info_F_row[, identity := identity]
 
         setProgress(
           value = i / total_sequences,
@@ -200,9 +240,9 @@ check_F_gene_alignments <- function(fasta, F_gene_seqs, ref_results) {
         )
 
         list(
-          hit_info_F_row = hit_info_F_row,
+          hit_info_F_row = aln_summary,
           aln_F = aln,
-          aln_F_trans = aln_trans
+          aln_F_trans = global_aln
         )
       })
     }
@@ -244,29 +284,11 @@ sequence_quality_server <- function(id, shared_sequences = NULL, shared_upload =
       # Get QC check results
       qc_results <- req(sequence_qc())
       
-      AAStringSet(sapply(sequence_qc()[[5]],function(x){x[[2]]}))
-      browser()
-      
       ## Tell the user if a sequence was ignored because of the quality
       # showNotification("Analysis completed (scaffold mode). Traffic Light and Additional Information are now available.", type = "message")
       
       shared_sequences(sequence_qc())
     })
-
-    ## Not run: ------------------------------------
-    # # In server.R:
-    # output$downloadData <- downloadHandler(
-    #   filename = function() {
-    #     paste('data-', Sys.Date(), '.csv', sep='')
-    #   },
-    #   content = function(con) {
-    #     write.csv(data, con)
-    #   }
-    # )
-    # 
-    # # In ui.R:
-    # downloadLink('downloadData', 'Download')
-    ## ---------------------------------------------
 
     # Add button press event to generate and download F protein multiple alignment
     output$download_F_button <- downloadHandler(
@@ -274,10 +296,13 @@ sequence_quality_server <- function(id, shared_sequences = NULL, shared_upload =
         paste0("F_protein_alignment_", Sys.Date(), ".fasta")
       },
       content = function(file) {
-        hits_F <- sequence_qc()[[4]]
-        fasta_F <- DNAStringSet(sapply(hits_F, function(x) unlist(alignedPattern(x))))
+        
         if (input$translate_switch) {
-          fasta_F <- AAStringSet(sapply(fasta_F, translate_safe))
+          hits_F <- sequence_qc()[[5]]
+          fasta_F <- AAStringSet(sapply(hits_F, function(x) unlist(x[[2]])))
+        } else {
+          hits_F <- sequence_qc()[[4]]
+          fasta_F <- DNAStringSet(sapply(hits_F, function(x) unlist(x[[1]])))
         }
         writeXStringSet(fasta_F, file)
       }
@@ -297,8 +322,54 @@ sequence_quality_server <- function(id, shared_sequences = NULL, shared_upload =
       #Create typing column based on best reference
       table_data[, subtype := subtype_mapping[best_reference]]
 
+      #Create a column with number of insertions and deletions
+      table_data[, num_insertions := lengths(SubjectGapPosition)]
+      table_data[, num_deletions := lengths(ReferenceGapPosition)]
+
       #Reorder some columns
       setcolorder(table_data, c("SubjectID", "subtype", "best_reference", "best_identity", "ReferenceID", "Identity", "genome_coverage"))
+      DT::datatable(
+        table_data,
+        rownames = FALSE,
+        extensions = 'Scroller',
+        options = list(
+          dom = 't',
+          scrollY = 500,
+          scrollX = TRUE,
+          scroller = TRUE,
+          columnDefs = list(list(
+            targets = c(2,4),
+            render = JS(
+              "function(data, type, row, meta) {",
+              "return type === 'display' && data.length > 11 ?",
+              "'<span title=\"' + data + '\">' + data.substr(0, 11) + '...</span>' : data;",
+              "}")
+          ))
+        )
+      )
+    })
+
+    output$qc_summary_F <- DT::renderDT({
+      req(sequence_qc())
+      table_data <- sequence_qc()[[3]]
+      # NEED TO DECIDE WHAT TO SHOW IN THE F PROTEIN TAB FOR NOW JUST THE RAW ALIGNMENT INFO OUTPUT
+      # #Format percentages
+      # table_data[, best_identity := sprintf("%.2f%%", best_identity * 100)]
+      # table_data[, Identity := sprintf("%.2f%%", Identity * 100)]
+      
+      # #Add genome coverage percentage column based on alignment length and number of N positions:
+      # table_data[, genome_coverage := (AlignmentLength - N)/max(ReferenceSize,AlignmentLength),]
+      # table_data[, genome_coverage := sprintf("%.2f%%", genome_coverage * 100)]
+      
+      # #Create typing column based on best reference
+      # table_data[, subtype := subtype_mapping[best_reference]]
+
+      # #Create a column with number of insertions and deletions
+      # table_data[, num_insertions := lengths(SubjectGapPosition)]
+      # table_data[, num_deletions := lengths(ReferenceGapPosition)]
+
+      # #Reorder some columns
+      # setcolorder(table_data, c("SubjectID", "subtype", "best_reference", "best_identity", "ReferenceID", "Identity", "genome_coverage"))
       DT::datatable(
         table_data,
         rownames = FALSE,

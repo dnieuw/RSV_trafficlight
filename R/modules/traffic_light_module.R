@@ -300,9 +300,9 @@ build_sequence_evidence <- function(sequence_id, mutation_bundle, sequence_metad
 }
 
 extract_nt_mutations <- function(alignment, sequence_id) {
-  subject_aligned <- alignedSubject(alignment)
-  pattern_aligned <- alignedPattern(alignment)
-  total_positions <- width(subject_aligned)
+  subject_aligned <- unlist(alignment[[2]])
+  pattern_aligned <- unlist(alignment[[3]])
+  total_positions <- length(subject_aligned)
   
   check_position <- function(index) {
     ref_base <- as.character(subseq(subject_aligned, start = index, width = 1))
@@ -361,8 +361,8 @@ extract_aa_mutations <- function(alignment, nt_mutations, sequence_id) {
     return(data.table())
   }
   
-  subject_aligned <- alignedSubject(alignment)
-  pattern_aligned <- alignedPattern(alignment)
+  subject_aligned <- unlist(alignment[[2]])
+  pattern_aligned <- unlist(alignment[[3]])
   
   # Check which codons have nucleotide mutations
   mutated_codon_indices <- unique((nt_mutations$position - 1) %/% 3 + 1)
