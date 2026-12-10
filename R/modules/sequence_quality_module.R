@@ -154,11 +154,11 @@ check_F_gene_alignments <- function(fasta, F_gene_seqs, ref_results) {
     info <- aln[[1]]
     sequence <- aln[[2]]
     #Remove insertions from the aligned sequence
-    for (i in seq_along(unlist(info$SubjectGapPosition))) {
-      insert_start <- info$SubjectGapPosition[[1]][i]
-      insert_length <- info$SubjectGapLength[[1]][i]
-      subseq(sequence, start = insert_start, width = insert_length) <- "-"
-    }
+    # for (i in seq_along(unlist(info$SubjectGapPosition))) {
+    #   insert_start <- info$SubjectGapPosition[[1]][i]
+    #   insert_length <- info$SubjectGapLength[[1]][i]
+    #   subseq(sequence, start = insert_start, width = insert_length) <- "-"
+    # }
     sequence <- AAStringSet(translate_safe(RemoveGaps(sequence)))
     names(sequence) <- names(aln[[2]])
     return(sequence)
@@ -301,7 +301,7 @@ sequence_quality_server <- function(id, shared_sequences = NULL, shared_upload =
           fasta_F <- AAStringSet(sapply(hits_F, function(x) unlist(x[[2]])))
         } else {
           hits_F <- sequence_qc()[[4]]
-          fasta_F <- DNAStringSet(sapply(hits_F, function(x) unlist(x[[1]])))
+          fasta_F <- DNAStringSet(sapply(hits_F, function(x) unlist(x[[2]])))
         }
         writeXStringSet(fasta_F, file)
       }
