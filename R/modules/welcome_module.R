@@ -70,7 +70,18 @@ welcome_UI <- function(id) {
 # Server
 welcome_server <- function(id, shared_upload = NULL) {
   moduleServer(id, function(input, output, session) {
-
+    
+    #Start the app with a modal reading the DISCPLAIMER.md
+    showModal(modalDialog(
+      title = "DISCLAIMER",
+      tags$div(
+        style = "max-height: 60vh; overflow-y: auto; white-space: pre-wrap;",
+        paste(readLines("DISCLAIMER.md")[-(1:2)], collapse = "\n")
+      ),
+      footer = modalButton("I understand"),
+      easyClose = TRUE
+    ))
+    
     read_fasta_with_handling <- function(read_fun, input_source) {
       warning_message <- NULL
       sequences <- tryCatch(
