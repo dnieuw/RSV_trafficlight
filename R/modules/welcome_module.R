@@ -41,7 +41,8 @@ welcome_UI <- function(id) {
           "Paste FASTA sequences:",
           value = "",
           placeholder = ">sequence_1\nACGT...",
-          rows = 8
+          rows = 8,
+          width = "100%"
         ),
         uiOutput(ns("sequence_text_validation")),
         fileInput(ns("sequence_file"), "or Choose (or drag) FASTA file", accept = c(".fa", ".fasta", ".fna", ".txt")),
@@ -58,11 +59,12 @@ welcome_UI <- function(id) {
         collapsible = TRUE,
         collapsed = TRUE,
         tags$ul(
-          tags$li(tags$b("R libraries used:"), "BioStrings"),
+          tags$li(tags$b("R libraries used:"), "BioStrings; data.table; stringr; DECIPHER; jsonlite; emoji; shiny; bslibdash; shinyWidgets; shinycssloaders; DT"),
           tags$li(tags$b("Reference sequence:"), " RSV A (",tags$a("KY883567.1", href = "https://www.ncbi.nlm.nih.gov/nuccore/KY883567.1"),") (", tags$a("https://doi.org/10.1093/ve/vead006", href = "https://doi.org/10.1093/ve/vead006"),")"),
           tags$li(tags$b("Reference sequence:"), " RSV B (",tags$a("KY883569.1", href = "https://www.ncbi.nlm.nih.gov/nuccore/KY883569.1"),") (", tags$a("https://doi.org/10.1093/ve/vead006", href = "https://doi.org/10.1093/ve/vead006"),")")
         )
-      )
+      ),
+      actionButton(ns("show_license"), "Show License")
     )
   )
 }
@@ -74,6 +76,7 @@ welcome_server <- function(id, shared_upload = NULL) {
     #Start the app with a modal reading the DISCPLAIMER.md
     showModal(modalDialog(
       title = "DISCLAIMER",
+      size = "l",
       tags$div(
         style = "max-height: 60vh; overflow-y: auto; white-space: pre-wrap;",
         paste(readLines("DISCLAIMER.md")[-(1:2)], collapse = "\n")
@@ -81,6 +84,18 @@ welcome_server <- function(id, shared_upload = NULL) {
       footer = modalButton("I understand"),
       easyClose = TRUE
     ))
+
+    observeEvent(input$show_license, {
+      showModal(modalDialog(
+        title = "LICENSE",
+        size = "l",
+        tags$div(
+          style = "max-height: 60vh; overflow-y: auto; white-space: pre-wrap;",
+          paste(readLines("LICENSE"), collapse = "\n")
+        ),
+        easyClose = TRUE
+      ))
+    })
     
     read_fasta_with_handling <- function(read_fun, input_source) {
       warning_message <- NULL
