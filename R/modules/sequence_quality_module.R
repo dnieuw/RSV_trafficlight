@@ -80,8 +80,6 @@ check_input <- function(fasta, ref_path, F_gene_path) {
       ))
       stop()
     }
-    
-    browser()
 
     # Clear gaps from reference sequences and check for validity
     ref_seqs <- readDNAStringSet(ref_path)

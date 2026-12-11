@@ -45,7 +45,7 @@ welcome_UI <- function(id) {
           width = "100%"
         ),
         uiOutput(ns("sequence_text_validation")),
-        fileInput(ns("sequence_file"), "or Choose (or drag) FASTA file", accept = c(".fa", ".fasta", ".fna", ".txt")),
+        fileInput(ns("sequence_file"), "or Choose (or drag) FASTA file", multiple = T, accept = c(".fas",".fa", ".fasta", ".fna", ".txt")),
         actionButton(ns("start_button"), "Start", class = "btn-success"),
         actionButton(ns("run_example_button"), "Run example", class = "btn-default")
       )
