@@ -36,49 +36,108 @@ sequence_quality_UI <- function(id) {
 # Helper functions
 allowed_nucleotides <- c("A", "C", "G", "T", "M", "R", "W", "S", "Y", "K", "V", "H", "D", "B", "N")
 
+check_gaps_stringset <- function(stringset) {
+  which_gaps <- stringr::str_detect(as.character(stringset),"-")
+  return(which_gaps)
+}
+
 check_valid_stringset <- function(stringset) {
-  for (n in seq_along(stringset)) {
+  which_invalid <- sapply(names(stringset), function(n) {
     present <- unique(str_split_1(as.character(stringset[n]),pattern = ''))
     if (all(present%in%allowed_nucleotides)){
-      next
+      return(FALSE)
     }
-    return(FALSE)
-  }
-  return(TRUE)
+    return(TRUE)
+  })
+  return(which_invalid)
 }
 
 check_input <- function(fasta, ref_path, F_gene_path) {
-    if (!check_valid_stringset(fasta)){
+
+    #Check input sequences for gaps and invalid characters
+    which_gaps <- check_gaps_stringset(fasta)
+    if (any(which_gaps)){
+      fasta <- DECIPHER::RemoveGaps(fasta)
+      showModal(modalDialog(
+        title = "Sequences Contain Gaps",
+        paste0("These uploaded sequences contain gap characters (-): ", 
+          paste(names(which_gaps)[which_gaps], collapse = ", "),
+          ". Gaps have been removed."),
+        easyClose = TRUE,
+        footer = NULL
+      ))
+    }
+    which_invalid <- check_valid_stringset(fasta)
+    if (any(which_invalid)){
       showModal(modalDialog(
         title = "Invalid Sequence",
-        paste0("The uploaded sequences contain invalid characters not in ", paste(allowed_nucleotides, collapse = ", "), ". Please upload valid DNA sequences."),
+        paste0("These uploaded sequences contain invalid characters: ", 
+          paste(names(fasta)[which_invalid], collapse = ", "), 
+          " not in: ", paste(allowed_nucleotides, collapse = ", "),
+          ". Please upload valid DNA sequences."),
         easyClose = TRUE,
         footer = NULL
       ))
       stop()
     }
     
+    browser()
+
+    # Clear gaps from reference sequences and check for validity
     ref_seqs <- readDNAStringSet(ref_path)
-    if (!check_valid_stringset(ref_seqs)){
+    which_gaps <- check_gaps_stringset(ref_seqs)
+    if (any(which_gaps)){
+      ref_seqs <- DECIPHER::RemoveGaps(ref_seqs)
+      showModal(modalDialog(
+        title = "Reference Sequences Contain Gaps",
+        paste0("The reference sequences contain gap characters (-): ", 
+          paste(names(ref_seqs)[which_gaps], collapse = ", "),
+          ". Gaps have been removed."),
+        easyClose = TRUE,
+        footer = NULL
+      ))
+    }
+    which_invalid <- check_valid_stringset(ref_seqs)
+    if (any(which_invalid)){
       showModal(modalDialog(
         title = "Invalid Reference Sequence",
-        paste0("The reference sequences contain invalid characters not in ", paste(allowed_nucleotides, collapse = ", "), "."),
+        paste0("The reference sequences contain invalid characters: ", 
+          paste(names(ref_seqs)[which_invalid], collapse = ", "), 
+          " not in ", paste(allowed_nucleotides, collapse = ", "), "."),
         easyClose = TRUE,
         footer = NULL
       ))
       stop()
     }
     
+    # Clear gaps from F gene sequences and check for validity
     F_gene_seqs <- readDNAStringSet(F_gene_path) # (maybe better to use a range in the original reference to extract the F region)
-    if (!check_valid_stringset(F_gene_seqs)){
+    which_gaps <- check_gaps_stringset(F_gene_seqs)
+    if (any(which_gaps)){
+      F_gene_seqs <- DECIPHER::RemoveGaps(F_gene_seqs)
+      showModal(modalDialog(
+        title = "F Gene Sequences Contain Gaps",
+        paste0("The F gene sequences contain gap characters (-): ", 
+          paste(names(F_gene_seqs)[which_gaps], collapse = ", "),
+          ". Gaps have been removed."),
+        easyClose = TRUE,
+        footer = NULL
+      ))
+    }
+    which_invalid <- check_valid_stringset(F_gene_seqs)
+    if (any(which_invalid)){
       showModal(modalDialog(
         title = "Invalid F Gene Sequence",
-        paste0("The F gene sequences contain invalid characters not in ", paste(allowed_nucleotides, collapse = ", "), "."),
+        paste0("The F gene sequences contain invalid characters: ", 
+          paste(names(F_gene_seqs)[which_invalid], collapse = ", "), 
+          " not in ", paste(allowed_nucleotides, collapse = ", "), "."),
         easyClose = TRUE,
         footer = NULL
       ))
       stop()
     }
+    
+
     return(list(fasta = fasta, ref_seqs = ref_seqs, F_gene_seqs = F_gene_seqs))
 }
 
