@@ -60,8 +60,8 @@ welcome_UI <- function(id) {
         collapsed = TRUE,
         tags$ul(
           tags$li(tags$b("R libraries used:"), "BioStrings; data.table; stringr; DECIPHER; jsonlite; emoji; shiny; bslibdash; shinyWidgets; shinycssloaders; DT"),
-          tags$li(tags$b("Reference sequence:"), " RSV A (",tags$a("KY883567.1", href = "https://www.ncbi.nlm.nih.gov/nuccore/KY883567.1"),") (", tags$a("https://doi.org/10.1093/ve/vead006", href = "https://doi.org/10.1093/ve/vead006"),")"),
-          tags$li(tags$b("Reference sequence:"), " RSV B (",tags$a("KY883569.1", href = "https://www.ncbi.nlm.nih.gov/nuccore/KY883569.1"),") (", tags$a("https://doi.org/10.1093/ve/vead006", href = "https://doi.org/10.1093/ve/vead006"),")")
+          tags$li(tags$b("Reference sequence:"), " RSV A (",tags$a("PP109421.1", href = "https://www.ncbi.nlm.nih.gov/nuccore/PP109421.1"),")"),
+          tags$li(tags$b("Reference sequence:"), " RSV B (",tags$a("OP975389.1", href = "https://www.ncbi.nlm.nih.gov/nuccore/OP975389.1"),")")
         )
       ),
       actionButton(ns("show_license"), "Show License")

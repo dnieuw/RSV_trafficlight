@@ -3,7 +3,6 @@ library(stringr)
 library(Biostrings)
 library(DECIPHER)
 library(jsonlite)
-
 library(emoji)
 
 library(shiny)
@@ -16,8 +15,8 @@ library(DT)
 rsv_nirsevimab_resistance_table_path <- "resistance_study_data.json"
 
 subtype_mapping <- c(
-"KY883567.1 Human respiratory syncytial virus isolate HRSV/A/BuenosAires/ARG/001sanger/2015, complete genome" = "RSV_A",
-"KY883569.1 Human respiratory syncytial virus isolate HRSV/B/BuenosAires/ARG/002sanger/2015, complete genome" = "RSV_B"
+"PP109421.1 Human respiratory syncytial virus A isolate hRSV/A/England/397/2017, complete genome" = "RSV_A",
+"OP975389.1 Human respiratory syncytial virus B isolate hRSV/B/Australia/VIC-RCH056/2019, complete genome" = "RSV_B"
 )
 
 # Shared helpers
